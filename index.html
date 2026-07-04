@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>บันทึกงานปลดสาย-ถอดมิเตอร์</title>
+<style>
+:root{
+  --bg:#0f172a;--card:#1e293b;--card2:#162032;
+  --accent:#38bdf8;--accent2:#f472b6;
+  --green:#22c55e;--red:#ef4444;--yellow:#fbbf24;--purple:#a78bfa;
+  --text:#e2e8f0;--muted:#94a3b8;--border:#334155;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  font-family:'Segoe UI','Sarabun',sans-serif;
+  background:linear-gradient(160deg,#0f172a,#1e293b 60%,#0f172a);
+  color:var(--text);min-height:100vh;padding-bottom:80px;
+}
+header{padding:22px 16px 10px;text-align:center;}
+header h1{
+  font-size:1.45rem;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+header p{color:var(--muted);font-size:.82rem;margin-top:4px;}
+.container{max-width:700px;margin:0 auto;padding:0 14px;}
+
+/* TABS */
+.tabs{display:flex;gap:6px;margin-bottom:16px;background:var(--card);
+  border:1px solid var(--border);border-radius:14px;padding:6px;}
+.tab{flex:1;padding:9px 6px;border:none;border-radius:10px;background:transparent;
+  color:var(--muted);font-size:.82rem;cursor:pointer;transition:.15s;font-weight:600;}
+.tab.active{background:var(--card2);color:var(--accent);border:1px solid var(--border);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:16px;margin-bottom:16px;box-shadow:0 4px 20px rgba(0,0,0,.3);}
+.card h2{font-size:1rem;color:var(--accent);margin-bottom:14px;}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.form-grid .full{grid-column:1/-1;}
+label{font-size:.78rem;color:var(--muted);display:block;margin-bottom:4px;}
+input,select{
+  width:100%;padding:10px 12px;border-radius:10px;
+  border:1px solid var(--border);background:var(--card2);
+  color:var(--text);font-size:.93rem;
+}
+input:focus,select:focus{outline:none;border-color:var(--accent);}
+select option{color:var(--text);}
+select.worker-sel{border-color:var(--purple);color:var(--purple);}
+select.trip-sel{border-color:var(--yellow);color:var(--yellow);}
+
+.type-toggle{display:flex;gap:8px;}
+.type-btn{
+  flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card2);color:var(--muted);text-align:center;cursor:pointer;font-size:.9rem;transition:.15s;
+}
+.type-btn.active.disconnect{background:rgba(239,68,68,.15);border-color:var(--red);color:var(--red);}
+.type-btn.active.remove{background:rgba(56,189,248,.15);border-color:var(--accent);color:var(--accent);}
+
+.btn-primary{
+  margin-top:12px;width:100%;padding:12px;border:none;border-radius:10px;
+  background:linear-gradient(90deg,var(--accent),#0ea5e9);
+  color:#06283d;font-weight:700;font-size:1rem;cursor:pointer;
+}
+.btn-primary:active{transform:scale(.98);}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;}
+.stat .num{font-size:1.4rem;font-weight:700;color:var(--accent);}
+.stat .num.red{color:var(--red);}
+.stat .num.blue{color:#60a5fa;}
+.stat .lbl{font-size:.72rem;color:var(--muted);margin-top:2px;}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.toolbar input,.toolbar select{flex:1;min-width:110px;}
+.toolbar button{
+  padding:10px 12px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card2);color:var(--text);cursor:pointer;font-size:.82rem;white-space:nowrap;
+}
+.toolbar button.export{background:rgba(34,197,94,.15);border-color:var(--green);color:var(--green);}
+
+/* JOB LIST */
+.job-list{display:flex;flex-direction:column;gap:9px;}
+.job{
+  background:var(--card2);border:1px solid var(--border);border-left:4px solid var(--accent);
+  border-radius:12px;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.job.disconnect{border-left-color:var(--red);}
+.job-info{flex:1;min-width:0;}
+.job-row1{font-weight:600;font-size:.93rem;}
+.job-row2{font-size:.78rem;color:var(--muted);margin-top:3px;}
+.badge{display:inline-block;font-size:.68rem;padding:2px 7px;border-radius:999px;margin-right:4px;font-weight:700;}
+.badge.disconnect{background:rgba(239,68,68,.2);color:var(--red);}
+.badge.remove{background:rgba(56,189,248,.2);color:var(--accent);}
+.badge.trip{background:rgba(251,191,36,.15);color:var(--yellow);}
+.job-actions{display:flex;gap:5px;flex-shrink:0;}
+.icon-btn{
+  background:none;border:1px solid var(--border);color:var(--muted);
+  border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:.95rem;
+}
+.icon-btn.edit:hover{border-color:var(--accent);color:var(--accent);}
+.icon-btn.del:hover{border-color:var(--red);color:var(--red);}
+.empty{text-align:center;color:var(--muted);padding:28px 10px;font-size:.88rem;}
+
+/* ── DAILY REPORT ── */
+.report-day{
+  background:var(--card2);border:1px solid var(--border);border-radius:14px;
+  margin-bottom:14px;overflow:hidden;
+}
+.report-day-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:13px 15px;cursor:pointer;user-select:none;
+  border-bottom:1px solid transparent;transition:.15s;gap:8px;
+}
+.report-day-header:hover{background:rgba(255,255,255,.03);}
+.report-day-header.open{border-bottom-color:var(--border);}
+.rday-title{font-weight:700;font-size:.97rem;color:var(--text);white-space:nowrap;}
+.rday-badges{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
+.day-count{font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+.day-count.red{background:rgba(239,68,68,.18);color:var(--red);}
+.day-count.blue{background:rgba(56,189,248,.18);color:var(--accent);}
+.day-count.gray{background:rgba(148,163,184,.12);color:var(--muted);}
+.chevron{color:var(--muted);transition:transform .2s;font-size:.78rem;flex-shrink:0;}
+.chevron.open{transform:rotate(180deg);}
+
+.report-day-body{display:none;padding:12px 12px 14px;}
+.report-day-body.open{display:block;}
+
+/* แยก section ปลด / ถอด */
+.type-section{margin-bottom:10px;}
+.type-section:last-child{margin-bottom:0;}
+.type-section-hd{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 11px;border-radius:9px;margin-bottom:7px;
+  font-size:.8rem;font-weight:700;
+}
+.type-section-hd.dis{background:rgba(239,68,68,.1);color:var(--red);}
+.type-section-hd.rem{background:rgba(56,189,248,.1);color:var(--accent);}
+.type-section-hd .ts-cnt{
+  margin-left:auto;font-size:.73rem;
+  background:rgba(255,255,255,.08);padding:2px 8px;border-radius:999px;
+}
+.report-job{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:9px 11px;background:var(--card);border:1px solid var(--border);
+  border-left:3px solid var(--accent);border-radius:10px;gap:8px;margin-bottom:6px;
+}
+.report-job:last-child{margin-bottom:0;}
+.report-job.disconnect{border-left-color:var(--red);}
+.report-job-info{flex:1;min-width:0;}
+.report-job-r1{font-size:.87rem;font-weight:600;}
+.report-job-r2{font-size:.74rem;color:var(--muted);margin-top:2px;}
+.report-job-actions{display:flex;gap:5px;}
+
+/* รวมท้าย */
+.report-summary{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;
+}
+.rs-box .rs-num{font-size:1.3rem;font-weight:700;}
+.rs-box .rs-num.red{color:var(--red);}
+.rs-box .rs-num.blue{color:var(--accent);}
+.rs-box .rs-num.green{color:var(--green);}
+.rs-box .rs-lbl{font-size:.72rem;color:var(--muted);margin-top:2px;}
+
+/* MODALS */
+.modal-bg{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);
+  align-items:center;justify-content:center;z-index:100;padding:16px;
+}
+.modal-bg.show{display:flex;}
+.modal{
+  background:var(--card);border:1px solid var(--border);border-radius:18px;
+  padding:22px;max-width:400px;width:100%;
+}
+.modal h3{color:var(--red);margin-bottom:8px;font-size:1.05rem;}
+.modal h3.edit{color:var(--accent);}
+.modal p{color:var(--muted);font-size:.88rem;margin-bottom:16px;}
+.modal-actions{display:flex;gap:10px;margin-top:16px;}
+.modal-actions button{flex:1;padding:10px;border-radius:10px;border:none;cursor:pointer;font-weight:600;font-size:.93rem;}
+.modal-actions .cancel{background:var(--card2);color:var(--text);border:1px solid var(--border);}
+.modal-actions .confirm{background:var(--red);color:#fff;}
+.modal-actions .save{background:linear-gradient(90deg,var(--accent),#0ea5e9);color:#06283d;}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.edit-grid .full{grid-column:1/-1;}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  background:#1e293b;border:1px solid var(--green);color:var(--green);
+  padding:10px 20px;border-radius:999px;font-size:.82rem;
+  opacity:0;pointer-events:none;transition:opacity .3s;z-index:200;white-space:nowrap;
+}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ บันทึกงานปลดสาย-ถอดมิเตอร์</h1>
+  <p>ระบบบันทึกทริปงาน เข้า-ออกรายวัน</p>
+</header>
+
+<div class="container">
+
+  <!-- STAT BAR -->
+  <div class="stats">
+    <div class="stat"><div class="num" id="statToday">0</div><div class="lbl">งานวันนี้</div></div>
+    <div class="stat"><div class="num red" id="statDisconnect">0</div><div class="lbl">ปลด (รวม)</div></div>
+    <div class="stat"><div class="num blue" id="statRemove">0</div><div class="lbl">ถอด (รวม)</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('add')">➕ บันทึกงาน</button>
+    <button class="tab" onclick="switchTab('list')">📋 รายการ</button>
+    <button class="tab" onclick="switchTab('report')">📊 รายงาน</button>
+  </div>
+
+  <!-- TAB: ADD -->
+  <div class="tab-panel active" id="panel-add">
+    <div class="card">
+      <h2>➕ บันทึกงานใหม่</h2>
+      <div class="form-grid">
+        <div class="full">
+          <label>ประเภทงาน</label>
+          <div class="type-toggle">
+            <div class="type-btn active disconnect" id="btnTypeDisconnect" onclick="setJobType('ปลด')">🔴 ปลด</div>
+            <div class="type-btn remove" id="btnTypeRemove" onclick="setJobType('ถอด')">🔵 ถอด</div>
+          </div>
+        </div>
+        <div>
+          <label>ผู้ปฏิบัติงาน</label>
+          <select id="inputWorker" class="worker-sel">
+            <option value="">-- เลือกผู้ปฏิบัติงาน --</option>
+          </select>
+        </div>
+        <div>
+          <label>ทริปงาน</label>
+          <select id="inputTrip" class="trip-sel">
+            <option value="">-- เลือกทริป --</option>
+          </select>
+        </div>
+        <div>
+          <label>เลขมิเตอร์</label>
+          <input type="text" id="inputMeter" placeholder="เช่น 1234567">
+        </div>
+        <div>
+          <label>บ้านเลขที่</label>
+          <input type="text" id="inputHouse" placeholder="เช่น 99/1">
+        </div>
+        <div class="full">
+          <label>วันที่ทำงาน</label>
+          <input type="date" id="inputDate">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addJob()">💾 บันทึกงาน</button>
+    </div>
+  </div>
+
+  <!-- TAB: LIST -->
+  <div class="tab-panel" id="panel-list">
+    <div class="card">
+      <h2>📋 รายการงานทั้งหมด</h2>
+      <div class="toolbar">
+        <input type="date" id="filterDate" onchange="render()">
+        <select id="filterType" onchange="render()">
+          <option value="">ทุกประเภท</option>
+          <option value="ปลด">ปลด</option>
+          <option value="ถอด">ถอด</option>
+        </select>
+      </div>
+      <div class="toolbar">
+        <select id="filterWorker" onchange="render()">
+          <option value="">ทุกคน</option>
+        </select>
+        <select id="filterTrip" onchange="render()">
+          <option value="">ทุกทริป</option>
+        </select>
+        <input type="text" id="filterSearch" placeholder="ค้นหา..." oninput="render()">
+      </div>
+      <div class="toolbar">
+        <button onclick="clearFilters()">♻️ ล้างตัวกรอง</button>
+        <button class="export" onclick="exportCSV()">⬇️ Export CSV</button>
+      </div>
+      <div class="job-list" id="jobList"></div>
+    </div>
+  </div>
+
+  <!-- TAB: REPORT -->
+  <div class="tab-panel" id="panel-report">
+    <div class="card">
+      <h2>📊 รายงานงานรายวัน</h2>
+
+      <!-- filter -->
+      <div class="toolbar">
+        <div style="display:flex;flex-direction:column;flex:1;min-width:110px;">
+          <label>ตั้งแต่วันที่</label>
+          <input type="date" id="reportDateFrom" onchange="renderReport()">
+        </div>
+        <div style="display:flex;flex-direction:column;flex:1;min-width:110px;">
+          <label>ถึงวันที่</label>
+          <input type="date" id="reportDateTo" onchange="renderReport()">
+        </div>
+      </div>
+      <div class="toolbar">
+        <select id="reportWorker" onchange="renderReport()">
+          <option value="">ทุกคน</option>
+        </select>
+        <select id="reportTrip" onchange="renderReport()">
+          <option value="">ทุกทริป</option>
+        </select>
+        <button onclick="clearReport()">♻️ ล้าง</button>
+      </div>
+
+      <!-- summary box -->
+      <div class="report-summary" id="reportSummary">
+        <div class="rs-box"><div class="rs-num red" id="rsTotDis">0</div><div class="rs-lbl">🔴 ปลด (รวม)</div></div>
+        <div class="rs-box"><div class="rs-num blue" id="rsTotRem">0</div><div class="rs-lbl">🔵 ถอด (รวม)</div></div>
+        <div class="rs-box"><div class="rs-num green" id="rsTotAll">0</div><div class="rs-lbl">✅ รวมทั้งหมด</div></div>
+      </div>
+
+      <div id="reportList"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL DELETE -->
+<div class="modal-bg" id="modalDelete">
+  <div class="modal">
+    <h3>⚠️ ยืนยันการลบ</h3>
+    <p>ต้องการลบงานนี้ออกจากระบบใช่หรือไม่?</p>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModals()">ยกเลิก</button>
+      <button class="confirm" onclick="confirmDelete()">ลบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDIT -->
+<div class="modal-bg" id="modalEdit">
+  <div class="modal">
+    <h3 class="edit">✏️ แก้ไขรายการงาน</h3>
+    <div class="edit-grid" style="margin-top:14px;">
+      <div class="full">
+        <label>ประเภทงาน</label>
+        <div class="type-toggle">
+          <div class="type-btn active disconnect" id="editTypeDisconnect" onclick="setEditType('ปลด')">🔴 ปลด</div>
+          <div class="type-btn remove" id="editTypeRemove" onclick="setEditType('ถอด')">🔵 ถอด</div>
+        </div>
+      </div>
+      <div>
+        <label>ผู้ปฏิบัติงาน</label>
+        <select id="editWorker" class="worker-sel"><option value="">--</option></select>
+      </div>
+      <div>
+        <label>ทริปงาน</label>
+        <select id="editTrip" class="trip-sel"><option value="">--</option></select>
+      </div>
+      <div>
+        <label>เลขมิเตอร์</label>
+        <input type="text" id="editMeter">
+      </div>
+      <div>
+        <label>บ้านเลขที่</label>
+        <input type="text" id="editHouse">
+      </div>
+      <div class="full">
+        <label>วันที่ทำงาน</label>
+        <input type="date" id="editDate">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModals()">ยกเลิก</button>
+      <button class="save" onclick="confirmEdit()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WORKERS = ['แจ็ค','เดียร์','บาส','เป้','เปรี้ยว','เนส','ก๊อต','เชษ'];
+const TRIPS   = ['37','42','100','200','300','400','500','600','700','800','900'];
+
+let jobs = [];
+let pendingDeleteId = null;
+let pendingEditId   = null;
+let currentType = 'ปลด';
+let editType    = 'ปลด';
+
+try { const s=localStorage.getItem('disconnectRemoveJobs'); if(s) jobs=JSON.parse(s); }
+catch(e){ jobs=[]; }
+
+function save(){ try{ localStorage.setItem('disconnectRemoveJobs',JSON.stringify(jobs)); }catch(e){} }
+
+function todayStr(){
+  const d=new Date(), off=d.getTimezoneOffset();
+  return new Date(d.getTime()-off*60000).toISOString().slice(0,10);
+}
+document.getElementById('inputDate').value = todayStr();
+
+/* populate selects */
+function populateSel(id, items, prefix=''){
+  const el=document.getElementById(id);
+  items.forEach(v=>{ const o=document.createElement('option');o.value=v;o.textContent=prefix+v;el.appendChild(o); });
+}
+populateSel('inputWorker', WORKERS);
+populateSel('inputTrip',   TRIPS,'ทริป ');
+populateSel('filterWorker',WORKERS);
+populateSel('filterTrip',  TRIPS,'ทริป ');
+populateSel('reportWorker',WORKERS);
+populateSel('reportTrip',  TRIPS,'ทริป ');
+populateSel('editWorker',  WORKERS);
+populateSel('editTrip',    TRIPS,'ทริป ');
+
+/* TABS */
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['add','list','report'][i]===name));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='list')   render();
+  if(name==='report') renderReport();
+}
+
+/* TYPE BUTTONS */
+function setJobType(t){
+  currentType=t;
+  document.getElementById('btnTypeDisconnect').classList.toggle('active',t==='ปลด');
+  document.getElementById('btnTypeRemove').classList.toggle('active',t==='ถอด');
+}
+function setEditType(t){
+  editType=t;
+  document.getElementById('editTypeDisconnect').classList.toggle('active',t==='ปลด');
+  document.getElementById('editTypeRemove').classList.toggle('active',t==='ถอด');
+}
+
+/* TOAST */
+function showToast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),1900);
+}
+
+/* ADD */
+function addJob(){
+  const meter =document.getElementById('inputMeter').value.trim();
+  const house =document.getElementById('inputHouse').value.trim();
+  const date  =document.getElementById('inputDate').value;
+  const worker=document.getElementById('inputWorker').value;
+  const trip  =document.getElementById('inputTrip').value;
+  if(!meter||!house||!date){ showToast('⚠️ กรอกข้อมูลให้ครบก่อนบันทึก'); return; }
+  if(!worker){ showToast('⚠️ กรุณาเลือกผู้ปฏิบัติงาน'); return; }
+  if(!trip){   showToast('⚠️ กรุณาเลือกทริปงาน'); return; }
+  jobs.unshift({id:Date.now(),type:currentType,worker,trip,meter,house,date});
+  save();
+  document.getElementById('inputMeter').value='';
+  document.getElementById('inputHouse').value='';
+  showToast('✅ บันทึกงานเรียบร้อย');
+  updateStats();
+}
+
+/* DELETE */
+function deleteJob(id){ pendingDeleteId=id; document.getElementById('modalDelete').classList.add('show'); }
+function confirmDelete(){
+  jobs=jobs.filter(j=>j.id!==pendingDeleteId);
+  save(); closeModals(); showToast('🗑️ ลบงานแล้ว');
+  render(); renderReport();
+}
+
+/* EDIT */
+function editJob(id){
+  const j=jobs.find(j=>j.id===id); if(!j) return;
+  pendingEditId=id; editType=j.type; setEditType(j.type);
+  document.getElementById('editWorker').value=j.worker||'';
+  document.getElementById('editTrip').value  =j.trip||'';
+  document.getElementById('editMeter').value =j.meter;
+  document.getElementById('editHouse').value =j.house;
+  document.getElementById('editDate').value  =j.date;
+  document.getElementById('modalEdit').classList.add('show');
+}
+function confirmEdit(){
+  const meter =document.getElementById('editMeter').value.trim();
+  const house =document.getElementById('editHouse').value.trim();
+  const date  =document.getElementById('editDate').value;
+  const worker=document.getElementById('editWorker').value;
+  const trip  =document.getElementById('editTrip').value;
+  if(!meter||!house||!date){ showToast('⚠️ กรอกข้อมูลให้ครบ'); return; }
+  const idx=jobs.findIndex(j=>j.id===pendingEditId);
+  if(idx>-1){ jobs[idx]={...jobs[idx],type:editType,worker,trip,meter,house,date}; save(); }
+  closeModals(); showToast('✏️ แก้ไขเรียบร้อย');
+  render(); renderReport();
+}
+
+function closeModals(){
+  document.getElementById('modalDelete').classList.remove('show');
+  document.getElementById('modalEdit').classList.remove('show');
+  pendingDeleteId=null; pendingEditId=null;
+}
+
+/* FILTERS (list tab) */
+function clearFilters(){
+  ['filterDate','filterType','filterWorker','filterTrip','filterSearch'].forEach(id=>document.getElementById(id).value='');
+  render();
+}
+function getFiltered(){
+  const fd =document.getElementById('filterDate').value;
+  const ft =document.getElementById('filterType').value;
+  const fw =document.getElementById('filterWorker').value;
+  const ftr=document.getElementById('filterTrip').value;
+  const fs =document.getElementById('filterSearch').value.trim().toLowerCase();
+  return jobs.filter(j=>{
+    if(fd  && j.date!==fd)   return false;
+    if(ft  && j.type!==ft)   return false;
+    if(fw  && j.worker!==fw) return false;
+    if(ftr && j.trip!==ftr)  return false;
+    if(fs  && !(j.meter.toLowerCase().includes(fs)||j.house.toLowerCase().includes(fs))) return false;
+    return true;
+  });
+}
+
+/* RENDER LIST */
+function render(){
+  const list=document.getElementById('jobList');
+  const filtered=getFiltered();
+  if(!filtered.length){ list.innerHTML='<div class="empty">ไม่มีรายการงาน</div>'; }
+  else {
+    list.innerHTML=filtered.map(j=>`
+      <div class="job ${j.type==='ปลด'?'disconnect':'remove'}">
+        <div class="job-info">
+          <div class="job-row1">
+            <span class="badge ${j.type==='ปลด'?'disconnect':'remove'}">${j.type==='ปลด'?'🔴 ปลด':'🔵 ถอด'}</span>
+            ${j.trip?`<span class="badge trip">ทริป ${esc(j.trip)}</span>`:''}
+            มิเตอร์ ${esc(j.meter)}
+          </div>
+          <div class="job-row2">🏠 ${esc(j.house)}${j.worker?` • 👤 ${esc(j.worker)}`:''} • 📅 ${fmtDate(j.date)}</div>
+        </div>
+        <div class="job-actions">
+          <button class="icon-btn edit" onclick="editJob(${j.id})">✏️</button>
+          <button class="icon-btn del"  onclick="deleteJob(${j.id})">🗑️</button>
+        </div>
+      </div>`).join('');
+  }
+  updateStats();
+}
+
+/* REPORT FILTERS */
+function clearReport(){
+  ['reportDateFrom','reportDateTo','reportWorker','reportTrip'].forEach(id=>document.getElementById(id).value='');
+  renderReport();
+}
+function getReportFiltered(){
+  const df=document.getElementById('reportDateFrom').value;
+  const dt=document.getElementById('reportDateTo').value;
+  const rw=document.getElementById('reportWorker').value;
+  const rt=document.getElementById('reportTrip').value;
+  return jobs.filter(j=>{
+    if(df && j.date<df) return false;
+    if(dt && j.date>dt) return false;
+    if(rw && j.worker!==rw) return false;
+    if(rt && j.trip!==rt)   return false;
+    return true;
+  });
+}
+
+/* RENDER REPORT */
+function renderReport(){
+  const filtered=getReportFiltered();
+
+  /* summary */
+  const totDis=filtered.filter(j=>j.type==='ปลด').length;
+  const totRem=filtered.filter(j=>j.type==='ถอด').length;
+  document.getElementById('rsTotDis').textContent=totDis;
+  document.getElementById('rsTotRem').textContent=totRem;
+  document.getElementById('rsTotAll').textContent=totDis+totRem;
+
+  /* group by date */
+  const byDate={};
+  filtered.forEach(j=>{ if(!byDate[j.date]) byDate[j.date]=[]; byDate[j.date].push(j); });
+  const dates=Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
+
+  const el=document.getElementById('reportList');
+  if(!dates.length){ el.innerHTML='<div class="empty">ไม่มีข้อมูลในช่วงนี้</div>'; return; }
+
+  el.innerHTML=dates.map(date=>{
+    const list =byDate[date];
+    const disco=list.filter(j=>j.type==='ปลด');
+    const rem  =list.filter(j=>j.type==='ถอด');
+    const bid  ='rd'+date.replace(/-/g,'');
+
+    /* rows helper */
+    const jobRow = j => `
+      <div class="report-job ${j.type==='ปลด'?'disconnect':'remove'}">
+        <div class="report-job-info">
+          <div class="report-job-r1">
+            ${j.trip?`<span class="badge trip">ทริป ${esc(j.trip)}</span>`:''}
+            มิเตอร์ ${esc(j.meter)}
+          </div>
+          <div class="report-job-r2">🏠 ${esc(j.house)}${j.worker?` • 👤 ${esc(j.worker)}`:''}</div>
+        </div>
+        <div class="report-job-actions">
+          <button class="icon-btn edit" onclick="editJob(${j.id})">✏️</button>
+          <button class="icon-btn del"  onclick="deleteJob(${j.id})">🗑️</button>
+        </div>
+      </div>`;
+
+    const disSec = disco.length ? `
+      <div class="type-section">
+        <div class="type-section-hd dis">
+          🔴 งานปลดสาย
+          <span class="ts-cnt">${disco.length} รายการ</span>
+        </div>
+        ${disco.map(jobRow).join('')}
+      </div>` : '';
+
+    const remSec = rem.length ? `
+      <div class="type-section">
+        <div class="type-section-hd rem">
+          🔵 งานถอดมิเตอร์
+          <span class="ts-cnt">${rem.length} รายการ</span>
+        </div>
+        ${rem.map(jobRow).join('')}
+      </div>` : '';
+
+    return `
+      <div class="report-day">
+        <div class="report-day-header" onclick="toggleDay('${bid}',this)" id="hd-${bid}">
+          <div class="rday-title">📅 ${fmtDate(date)}</div>
+          <div class="rday-badges">
+            ${disco.length?`<span class="day-count red">🔴 ปลด ${disco.length}</span>`:''}
+            ${rem.length  ?`<span class="day-count blue">🔵 ถอด ${rem.length}</span>`:''}
+            <span class="day-count gray">รวม ${list.length}</span>
+            <span class="chevron" id="chev-${bid}">▼</span>
+          </div>
+        </div>
+        <div class="report-day-body" id="${bid}">
+          ${disSec}${remSec}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleDay(bid, header){
+  const body=document.getElementById(bid);
+  const chev=document.getElementById('chev-'+bid);
+  const isOpen=body.classList.toggle('open');
+  header.classList.toggle('open',isOpen);
+  chev.classList.toggle('open',isOpen);
+}
+
+/* EXPORT CSV */
+function exportCSV(){
+  const rows=[['วันที่','ทริป','ผู้ปฏิบัติงาน','ประเภทงาน','เลขมิเตอร์','บ้านเลขที่']];
+  getFiltered().forEach(j=>rows.push([j.date,j.trip||'',j.worker||'',j.type,j.meter,j.house]));
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  a.download=`งานปลดสาย-ถอด_${todayStr()}.csv`;a.click();
+  URL.revokeObjectURL(url);
+  showToast('⬇️ ส่งออก CSV เรียบร้อย');
+}
+
+/* STATS */
+function updateStats(){
+  const today=todayStr();
+  document.getElementById('statToday').textContent     =jobs.filter(j=>j.date===today).length;
+  document.getElementById('statDisconnect').textContent=jobs.filter(j=>j.type==='ปลด').length;
+  document.getElementById('statRemove').textContent    =jobs.filter(j=>j.type==='ถอด').length;
+}
+
+/* HELPERS */
+function fmtDate(d){
+  if(!d) return '';
+  const [y,m,day]=d.split('-');
+  const mo=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${parseInt(day)} ${mo[parseInt(m)-1]} ${parseInt(y)+543}`;
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+updateStats();
+</script>
+</body>
+</html>
